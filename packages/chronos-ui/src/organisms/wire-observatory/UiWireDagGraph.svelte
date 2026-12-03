@@ -2,7 +2,9 @@
 	import {
 		computeHumanScaledDurationMs, formatSubMsDuration, getActiveStudioDefaults, subscribeMotionState
 	} from '@ui/motion';
-	import { STUDIO_KNOB_DEFAULTS, type CornerKind, type GraphEdgeRouting, type WireTimeScaleCurve } from '@ui/tokens';
+	import {
+		STUDIO_KNOB_DEFAULTS, TIME_SCALE_MATH, type CornerKind, type GraphEdgeRouting, type WireTimeScaleCurve
+	} from '@ui/tokens';
 	import type { WireTraceRecord } from '@ui/wire';
 	import {
 		UiEventGraph, type UiGraphEdge, type UiGraphLane, type UiGraphNode, type UiGraphPacket
@@ -72,7 +74,7 @@
 	let graphPackets = $derived.by<readonly UiGraphPacket[]>(() => {
 		const meanTraceMs = traces.length > 0
 			? traces.reduce((acc, t) => acc + (t.realDurationMs ?? t.stageMs), 0) / traces.length
-			: 0.15;
+			: TIME_SCALE_MATH.defaultHopMs;
 		const activeMs = activeTrace ? (activeTrace.realDurationMs ?? activeTrace.stageMs) : null;
 		const activeSet = activeTrace ? resolveTracePathNodes(activeTrace) : null;
 		return graphEdges
@@ -80,7 +82,8 @@
 			.map((e) => {
 				const stageMs = Math.max(stats.get(e.fromNodeUuid)?.avgMs ?? 0, stats.get(e.toNodeUuid)?.avgMs ?? 0);
 				const rawHopMs = activeMs ?? (stageMs > 0 ? stageMs : meanTraceMs);
-				const realMs = Number((activeMs !== null ? Math.max(0.01, rawHopMs) : Math.max(0.12, Math.min(0.36, rawHopMs))).toFixed(3));
+				const clampedIdle = Math.max(TIME_SCALE_MATH.hopClampMinMs, Math.min(TIME_SCALE_MATH.hopClampMaxMs, rawHopMs));
+				const realMs = Number((activeMs !== null ? Math.max(TIME_SCALE_MATH.subMsFloor, rawHopMs) : clampedIdle).toFixed(3));
 				const scaledMs = computeHumanScaledDurationMs(realMs, { multiplier: effMultiplier, curve: effCurve });
 				return {
 					id: `pkt-${e.id}-${effMultiplier}-${effCurve}`,

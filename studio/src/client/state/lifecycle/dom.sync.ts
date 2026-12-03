@@ -1,11 +1,13 @@
 import {
-	applyCursorPackToDocument, applySafeCorridorCssVars, applyThemeToRoot, BUILTIN_CURSOR_PACKS,
-	clampHistoryLimit, computeSafeCorridorFromRects, DEFAULT_VIEWPORT, findThemePack,
-	measureActivePerimeterRects, resetCursorPackOnDocument, resolveThemeCursorPalette, ROOT_FONT_PX,
-	type ThemePack, type UiNodeTree, type UiProjectDefinition
+	applyAccessibilityPrefs, applyControlConfigToRoot, applyCursorPackToDocument, applySafeCorridorCssVars,
+	applyStudioDefaults, applyThemeToRoot, BUILTIN_CURSOR_PACKS, clampHistoryLimit, computeSafeCorridorFromRects,
+	DEFAULT_CONTROL_CONFIG, DEFAULT_VIEWPORT, findThemePack, measureActivePerimeterRects,
+	resetActiveStudioDefaults, resetCursorPackOnDocument, resolveThemeCursorPalette, ROOT_FONT_PX,
+	setActiveStudioDefaults, type StudioDefaultsConfig, type ThemePack, type UiNodeTree, type UiProjectDefinition
 } from '@chronos-ui/svelte';
 import { historyIdbStore } from '@studio/lib/history.idb';
 import type { StudioState } from '../studio.types';
+import { apiPatchProjectStudioDefaults } from './lifecycle.api';
 
 export function resolveRootFontPx(): number {
 	return typeof window !== 'undefined'
@@ -24,6 +26,43 @@ export function resolveActiveTheme(s: StudioState): ThemePack {
 export function pushUndoSnapshot(s: StudioState, prevNodes: UiNodeTree): Pick<StudioState, 'undoStack' | 'redoStack'> {
 	const cap = clampHistoryLimit(s.studioDefaults.historyLimit);
 	return { undoStack: [...s.undoStack, prevNodes].slice(-cap), redoStack: [] };
+}
+
+export function replaceActiveProjectNodes(
+	s: StudioState,
+	nextNodes: UiNodeTree,
+	pushUndo = true,
+	extraProjectPatch?: Partial<UiProjectDefinition>
+): StudioState {
+	const cur = resolveActiveProject(s);
+	if (!cur) return s;
+	return {
+		...s,
+		projectPersistence: { ...s.projectPersistence, isDirty: true, status: 'DIRTY' },
+		...(pushUndo ? pushUndoSnapshot(s, cur.nodes) : {}),
+		projects: s.projects.map((p) => (p.id === cur.id ? { ...p, ...extraProjectPatch, nodes: nextNodes, updatedAt: Date.now() } : p))
+	};
+}
+
+export function applyStudioDefaultsState(s: StudioState, next: StudioDefaultsConfig): StudioState {
+	return {
+		...s,
+		studioDefaults: next,
+		accessibility: { ...s.accessibility, cornerRadiusRem: next.baseCornerCutRem },
+		globalEmbellishmentConfig: { offsetRem: next.ornamentOffsetRem, amplitudeRem: next.ornamentDriftAmpRem, periodMs: next.ornamentPeriodMs },
+		projects: s.projects.map((p) => (p.id === s.activeProjectId ? { ...p, cornerRadiusRem: next.baseCornerCutRem, studioDefaults: next } : p)),
+		projectPersistence: { ...s.projectPersistence, autoSave: next.autoSaveMode !== 'OFF', isDirty: true, status: 'DIRTY' }
+	};
+}
+
+export function commitStudioDefaultsEffect(s: StudioState, opts: { reset?: boolean; syncCursor?: boolean; persist?: boolean } = {}): void {
+	if (opts.reset) resetActiveStudioDefaults();
+	else setActiveStudioDefaults(s.studioDefaults);
+	applyStudioDefaults(s.studioDefaults);
+	applyControlConfigToRoot(s.studioDefaults.controlConfig ?? DEFAULT_CONTROL_CONFIG);
+	applyAccessibilityPrefs(s.accessibility);
+	if (opts.syncCursor !== false) syncThemeAndCursor(s);
+	if (opts.persist !== false && typeof window !== 'undefined') void apiPatchProjectStudioDefaults(s.activeProjectId, s.studioDefaults);
 }
 
 export function persistActiveHistory(s: StudioState): void {

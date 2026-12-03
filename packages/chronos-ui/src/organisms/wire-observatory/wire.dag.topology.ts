@@ -135,9 +135,3 @@ export function coalesceBurstTraces(traces: readonly WireTraceRecord[]): readonl
 	}
 	return groups.map((g) => ({ key: g.key, representative: g.representative, count: g.rows.length, avgMs: Number((g.totalMs / g.rows.length).toFixed(3)), rows: g.rows }));
 }
-
-export function buildBezierEdgePath(from: WireDagNodeDef, to: WireDagNodeDef): string {
-	if (from.column === to.column) { const x = from.x + from.w * 0.5; return `M ${x} ${from.y + from.h} L ${x} ${to.y}`; }
-	const x1 = from.x + from.w, y1 = from.y + from.h * 0.5, x2 = to.x, y2 = to.y + to.h * 0.5, cx = (x1 + x2) * 0.5;
-	return `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`;
-}

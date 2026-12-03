@@ -1,6 +1,6 @@
 <script lang="ts">
 	import {
-		HISTORY_LIMIT_BOUNDS, UiBadge, UiChamferButton, UiChamferFrame, UiProgressGauge, uiSpotlight,
+		HISTORY_LIMIT_BOUNDS, HUD_ZONES, UiBadge, UiChamferButton, UiChamferFrame, UiProgressGauge, uiSpotlight,
 		UiUtilityIconButton, VERSION, ZONE_CORNER_PRESETS, type CornerKind, type ThemePolarity
 	} from '@chronos-ui/svelte';
 	import type { UiBlueprint } from '@studio/config';
@@ -65,7 +65,7 @@
 					</div>
 					<UiBadge text={computeBlueprintGrade(props.blueprint)} tone="primary" cornerMode={props.cornerMode} ariaLabel="Blueprint Grade" />
 				</div>
-				<UiProgressGauge value={visibleZones} max={11} label="Perimeter Coverage" unitText={`${visibleZones}/11`} />
+				<UiProgressGauge value={visibleZones} max={HUD_ZONES.length} label="Perimeter Coverage" unitText={`${visibleZones}/${HUD_ZONES.length}`} />
 				<div class="ui-font-mono flex w-full min-w-0 items-center text-[0.65rem]" style="color: var(--ui-muted-content);">
 					{#if props.onSaveWorkspace && props.onResetDefaultView && props.onCleanWorkspace}
 						<ProjectLifecyclePod

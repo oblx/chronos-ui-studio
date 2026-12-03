@@ -1,14 +1,17 @@
 import {
-	applyAccessibilityPrefs, applyStudioDefaults, clampCornerRadiusRem, clampStudioDefaults, DEFAULT_STUDIO_DEFAULTS,
-	findOppositeZone, mirrorCornerTuple, resetActiveStudioDefaults, setActiveCornerMorph, setActiveCornerRadiusRem,
-	setActiveStudioDefaults, type StudioDefaultsConfig, type UiNode, type UiWireBroker
+	clampCornerRadiusRem, clampStudioDefaults, DEFAULT_STUDIO_DEFAULTS, findOppositeZone,
+	mirrorCornerTuple, setActiveCornerMorph, setActiveCornerRadiusRem,
+	type StudioDefaultsConfig, type UiNode, type UiWireBroker
 } from '@chronos-ui/svelte';
 import type { ZoneBlueprintConfig } from '@studio/config';
 import { apiSaveBlueprint } from '../studio.api';
 import { apiCommitRevision } from '../studio.project.api';
 import type { MoveEntityToZonePayload, StationLayerConfig, StudioState, ZoneEditPayload } from '../studio.types';
-import { persistActiveHistory, pushUndoSnapshot, resolveActiveProject, syncThemeAndCursor } from './dom.sync';
-import { apiPatchProjectCornerRadius, apiPatchProjectStudioDefaults } from './lifecycle.api';
+import {
+	applyStudioDefaultsState, commitStudioDefaultsEffect, persistActiveHistory,
+	replaceActiveProjectNodes, resolveActiveProject
+} from './dom.sync';
+import { apiPatchProjectCornerRadius } from './lifecycle.api';
 
 export { findOppositeZone };
 
@@ -73,45 +76,29 @@ function reduceZoneEdit(s: StudioState, p: ZoneEditPayload): StudioState {
 
 function reduceEntityZoneMove(s: StudioState, p: MoveEntityToZonePayload): StudioState {
 	const cur = resolveActiveProject(s);
-	if (!cur) return s;
-	const nextNodes = moveOrReorderNodes(cur.nodes, p);
-	return {
-		...s, ...pushUndoSnapshot(s, cur.nodes),
-		projects: s.projects.map((proj) => (proj.id === cur.id ? { ...proj, nodes: nextNodes, updatedAt: Date.now() } : proj)),
-		projectPersistence: { ...s.projectPersistence, isDirty: true, status: 'DIRTY' }
-	};
-}
-
-function applyDefaultsReducer(s: StudioState, next: StudioDefaultsConfig): StudioState {
-	return {
-		...s, studioDefaults: next,
-		accessibility: { ...s.accessibility, cornerRadiusRem: next.baseCornerCutRem },
-		globalEmbellishmentConfig: { offsetRem: next.ornamentOffsetRem, amplitudeRem: next.ornamentDriftAmpRem, periodMs: next.ornamentPeriodMs },
-		projects: s.projects.map((p) => (p.id === s.activeProjectId ? { ...p, cornerRadiusRem: next.baseCornerCutRem, studioDefaults: next } : p)),
-		projectPersistence: { ...s.projectPersistence, autoSave: next.autoSaveMode !== 'OFF', isDirty: true, status: 'DIRTY' }
-	};
+	return cur ? replaceActiveProjectNodes(s, moveOrReorderNodes(cur.nodes, p)) : s;
 }
 
 export function registerStationAndZoneHandlers(broker: UiWireBroker<StudioState>): void {
 	broker.register<{ cornerRadiusRem: number }>('UI_SET_CORNER_RADIUS', {
 		tier: 'TIER_1_COALESCED_PERSIST',
-		reduce: (s, env) => applyDefaultsReducer(s, clampStudioDefaults({ baseCornerCutRem: env.payload.cornerRadiusRem }, s.studioDefaults)),
-		effect: (s) => { setActiveCornerRadiusRem(s.accessibility.cornerRadiusRem); applyStudioDefaults(s.studioDefaults); applyAccessibilityPrefs(s.accessibility); void apiPatchProjectCornerRadius(s.activeProjectId, s.accessibility.cornerRadiusRem); },
+		reduce: (s, env) => applyStudioDefaultsState(s, clampStudioDefaults({ baseCornerCutRem: env.payload.cornerRadiusRem }, s.studioDefaults)),
+		effect: (s) => { setActiveCornerRadiusRem(s.accessibility.cornerRadiusRem); commitStudioDefaultsEffect(s, { syncCursor: false, persist: false }); void apiPatchProjectCornerRadius(s.activeProjectId, s.accessibility.cornerRadiusRem); },
 		summarize: (env) => `Corner radius -> ${clampCornerRadiusRem(env.payload.cornerRadiusRem)}rem`
 	});
 	broker.register<Partial<StudioDefaultsConfig> | { studioDefaults?: Partial<StudioDefaultsConfig> }>('UI_SET_STUDIO_DEFAULT', {
 		tier: 'TIER_1_COALESCED_PERSIST',
 		reduce: (s, env) => {
 			const patch = 'studioDefaults' in env.payload && env.payload.studioDefaults ? env.payload.studioDefaults : (env.payload as Partial<StudioDefaultsConfig>);
-			return applyDefaultsReducer(s, clampStudioDefaults(patch, s.studioDefaults));
+			return applyStudioDefaultsState(s, clampStudioDefaults(patch, s.studioDefaults));
 		},
-		effect: (s) => { setActiveStudioDefaults(s.studioDefaults); applyStudioDefaults(s.studioDefaults); applyAccessibilityPrefs(s.accessibility); syncThemeAndCursor(s); void apiPatchProjectStudioDefaults(s.activeProjectId, s.studioDefaults); },
+		effect: (s) => commitStudioDefaultsEffect(s),
 		summarize: () => 'Updated Studio defaults'
 	});
 	broker.register<Record<string, never>>('UI_RESET_STUDIO_DEFAULTS', {
 		tier: 'TIER_1_COALESCED_PERSIST',
-		reduce: (s) => applyDefaultsReducer(s, DEFAULT_STUDIO_DEFAULTS),
-		effect: (s) => { resetActiveStudioDefaults(); applyStudioDefaults(DEFAULT_STUDIO_DEFAULTS); applyAccessibilityPrefs(s.accessibility); syncThemeAndCursor(s); void apiPatchProjectStudioDefaults(s.activeProjectId, DEFAULT_STUDIO_DEFAULTS); },
+		reduce: (s) => applyStudioDefaultsState(s, DEFAULT_STUDIO_DEFAULTS),
+		effect: (s) => commitStudioDefaultsEffect(s, { reset: true }),
 		summarize: () => 'Reset Studio defaults to canonical baseline'
 	});
 	broker.register<Partial<StationLayerConfig>>('UI_CONFIGURE_STATION_LAYER', {

@@ -2,7 +2,7 @@ import type { HudZoneId } from '../tokens';
 import { MOTION_DESIGN_TOKENS } from './motion.tokens';
 
 export const HUD_BOOT_ZONE_ORDER: readonly HudZoneId[] = [
-	'TOP_LEFT', 'TOP_CENTER', 'PROJECT_TAB_DECK', 'TOP_RIGHT', 'RIGHT_EDGE',
+	'TOP_CENTER', 'TOP_LEFT', 'PROJECT_TAB_DECK', 'TOP_RIGHT', 'RIGHT_EDGE',
 	'BOTTOM_RIGHT', 'BOTTOM_CENTER', 'BOTTOM_LEFT', 'LEFT_EDGE'
 ] as const;
 
@@ -65,10 +65,13 @@ function finishBootImmediate(ctx: BootCtx, opts: HudBootChoreographerOptions, re
 
 function scheduleAscReveal(ctx: BootCtx, opts: HudBootChoreographerOptions, stepMs: number, replayed: boolean): void {
 	const myEpoch = ctx.epoch;
-	ctx.revealed = new Set<HudZoneId>(['WORLD_CANVAS']);
+	const firstZone = HUD_BOOT_ZONE_ORDER[0];
+	ctx.revealed = new Set<HudZoneId>(['WORLD_CANVAS', firstZone]);
 	ctx.running = true;
+	opts.onRevealZone(firstZone, 0, HUD_BOOT_ZONE_ORDER.length, false);
 	opts.onStateChange?.(new Set(ctx.revealed), true);
-	HUD_BOOT_ZONE_ORDER.forEach((zone, idx) => {
+	HUD_BOOT_ZONE_ORDER.slice(1).forEach((zone, offset) => {
+		const idx = offset + 1;
 		const handle = setTimeout(() => {
 			if (myEpoch !== ctx.epoch) return;
 			ctx.timers.delete(zone);
@@ -83,7 +86,7 @@ function scheduleAscReveal(ctx: BootCtx, opts: HudBootChoreographerOptions, step
 			} else {
 				opts.onStateChange?.(new Set(ctx.revealed), true);
 			}
-		}, stepMs * (idx + 1));
+		}, stepMs * idx);
 		ctx.timers.set(zone, handle);
 	});
 }

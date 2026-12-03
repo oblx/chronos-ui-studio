@@ -1,11 +1,4 @@
-import {
-	applyAccessibilityPrefs, applyControlConfigToRoot, applyCursorPackToDocument, applyMotionTokensToRoot, applyThemeToRoot,
-	BUILTIN_CURSOR_PACKS, clampCornerRadiusRem, clampStudioDefaults, createHudBootChoreographer, createModalMachine,
-	createMultimodalInputManager, createOverlayDismissMiddleware, createSpotlightMachine, createTooltipController,
-	createUiEntityRegistry, createUiWireBroker, DEFAULT_ACCESSIBILITY_PREFS, DEFAULT_CONTROL_CONFIG, DEFAULT_STUDIO_DEFAULTS,
-	HUD_STAGGER_BOUNDS, probeEnvironmentCapabilities, resolveActiveSurfaceMs, resolveThemeCursorPalette, setActiveStudioDefaults,
-	THEME_PACKS, TOOLTIP_LEVEL_BOUNDS, type GamepadProfileId, type HudZoneId, type IntentKind, type ThemePack, type ViewportTier, type VoiceCaptureMode
-} from '@chronos-ui/svelte';
+import { applyAccessibilityPrefs, applyControlConfigToRoot, applyCursorPackToDocument, applyMotionTokensToRoot, applyThemeToRoot, BUILTIN_CURSOR_PACKS, clampCornerRadiusRem, clampStudioDefaults, createHudBootChoreographer, createModalMachine, createMultimodalInputManager, createOverlayDismissMiddleware, createSpotlightMachine, createTooltipController, createUiEntityRegistry, createUiWireBroker, DEFAULT_ACCESSIBILITY_PREFS, DEFAULT_CONTROL_CONFIG, DEFAULT_STUDIO_DEFAULTS, HUD_STAGGER_BOUNDS, probeEnvironmentCapabilities, resolveActiveSurfaceMs, resolveThemeCursorPalette, setActiveStudioDefaults, THEME_PACKS, TOOLTIP_LEVEL_BOUNDS, type GamepadProfileId, type HudZoneId, type IntentKind, type ThemePack, type ViewportTier, type VoiceCaptureMode } from '@chronos-ui/svelte';
 import { STARTER_BLUEPRINTS, STUDIO_SPOTLIGHT_STEPS, type UiBlueprint } from '@studio/config';
 import { historyIdbStore } from '@studio/lib/history.idb';
 import { apiFetchCursorPacks, createInitialStudioState, createLifecycleActions, GENESIS_FALLBACK, readSessionSnapshot, resolveActiveProject, STUDIO_INITIAL_LAYOUT, syncCorridorForState, syncThemeAndCursor, writeSessionSnapshot } from './lifecycle';
@@ -96,6 +89,7 @@ const MODAL_ID_ALIASES: Readonly<Record<string, StudioModalId>> = { GLOBAL_SEARC
 function attachEntityMiddleware(broker: ReturnType<typeof createUiWireBroker<StudioState>>, entityRegistry: ReturnType<typeof createUiEntityRegistry>, modal: ReturnType<typeof createModalMachine>, spotlight: ReturnType<typeof createSpotlightMachine>, hudBoot: ReturnType<typeof createHudBootChoreographer>, sessionId: string, clearSampleTimers: () => void, onSaveProject: () => void): void {
 	let lastProjId = '', lastNodesRef: unknown = null;
 	broker.use((env, _s, next) => {
+		const prevChrome = broker.state.studioChromeVisible;
 		if (env.kind === 'UI_UNDO_REVISION' || env.kind === 'UI_REDO_REVISION' || env.kind === 'UI_SWITCH_PROJECT') clearSampleTimers();
 		next();
 		const proj = resolveActiveProject(broker.state);
@@ -108,8 +102,9 @@ function attachEntityMiddleware(broker: ReturnType<typeof createUiWireBroker<Stu
 		if (env.kind === 'UI_DISMISS_TOP_OVERLAY') { if (modal.activeId) modal.close(); else if (spotlight.active) spotlight.stop(); }
 		if (env.kind === 'UI_PROJECT_SAVE' && env.origin === 'KEYBOARD_SHORTCUT') onSaveProject();
 		if (env.kind === 'UI_MODAL_TOGGLE_EXPAND') { if (typeof p.expanded === 'boolean') { if (modal.isExpanded !== p.expanded) modal.setExpanded(p.expanded); } else modal.toggleExpand(); }
-		if (env.kind === 'UI_TOGGLE_STUDIO_CHROME') { if (broker.state.studioChromeVisible) hudBoot.start(); else hudBoot.cancel(); }
 		if (env.kind === 'UI_REPLAY_HUD_SEQUENCE') hudBoot.replay(typeof p.intervalMs === 'number' ? p.intervalMs : undefined);
+		else if (!prevChrome && broker.state.studioChromeVisible) hudBoot.start();
+		else if (prevChrome && !broker.state.studioChromeVisible) hudBoot.cancel();
 		const nid = typeof p.nodeId === 'string' ? p.nodeId : (typeof (p.node as { id?: string } | undefined)?.id === 'string' ? (p.node as { id: string }).id : null);
 		if (nid) entityRegistry.pulseEntity(nid, String(env.timestamp));
 		if (SESSION_PERSIST_KINDS.has(env.kind) || env.kind === 'UI_REBIND_SHORTCUT') persistSessionFromState(broker.state);
@@ -141,8 +136,7 @@ export function createStudioController() {
 		dispatch: <P>(kind: IntentKind, payload: P, origin?: 'USER' | 'KEYBOARD_SHORTCUT' | 'ASSISTANT_CHAT' | 'VOICE' | 'GAMEPAD' | 'MCP_TWIN' | 'BROADCAST' | 'SYSTEM') => { tooltip.hide(); return broker.dispatch(kind, payload, origin); },
 		selectZone: (selectedZoneId: HudZoneId) => broker.patchState((s) => ({ ...s, selectedZoneId })),
 		toggleToolPalette: (open?: boolean) => { tooltip.hide(); hudBoot.revealImmediate(); broker.patchState((s) => { const next = open ?? !(s.leftDrawer.open && s.leftDrawer.activeTab === 'build'); return { ...s, toolPaletteOpen: next, leftDrawer: { ...s.leftDrawer, open: next, activeTab: 'build' } }; }); },
-		setVoiceMode: (voiceMode: VoiceCaptureMode) => { input.setVoiceMode(voiceMode); broker.patchState((s) => ({ ...s, voiceMode })); },
-		setGamepadOverride: (gamepadOverride: GamepadProfileId | null) => { input.setGamepadOverride(gamepadOverride); broker.patchState((s) => ({ ...s, gamepadOverride })); },
+		setVoiceMode: (voiceMode: VoiceCaptureMode) => { input.setVoiceMode(voiceMode); broker.patchState((s) => ({ ...s, voiceMode })); }, setGamepadOverride: (gamepadOverride: GamepadProfileId | null) => { input.setGamepadOverride(gamepadOverride); broker.patchState((s) => ({ ...s, gamepadOverride })); },
 		setPreviewTier: (previewTier: ViewportTier) => broker.patchState((s) => ({ ...s, previewTier })), setLowMemoryMode: (lowMemoryMode: boolean) => broker.patchState((s) => ({ ...s, lowMemoryMode })), setUser: (user: StudioUser | null) => broker.patchState((s) => ({ ...s, user })),
 		pushToast: ops.pushToast, pollCollab: ops.pollCollab, hydrate: ops.hydrate, ...catalog, ...projectAi, ...v003, ...lifecycle, destroy: () => { v003.clearSampleTimers(); hudBoot.cancel(); broker.destroy(); modal.destroy(); }
 	};

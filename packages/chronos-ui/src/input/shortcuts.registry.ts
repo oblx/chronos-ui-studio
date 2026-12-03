@@ -33,37 +33,37 @@ export const CANONICAL_SHORTCUTS: readonly UiShortcutBinding[] = [
 	},
 	{
 		id: 'history-undo', chord: 'Ctrl+Z', macChord: 'Meta+Z', category: 'HISTORY', scope: 'GLOBAL',
-		intent: 'UI_HISTORY_UNDO', payload: {},
+		intent: 'UI_UNDO_REVISION', payload: {},
 		label: 'Undo Last Operation', description: 'Revert the most recent canvas or document mutation.',
 		allowInInput: false, preventDefault: true
 	},
 	{
 		id: 'history-redo', chord: 'Ctrl+Shift+Z', macChord: 'Meta+Shift+Z', altChord: 'Ctrl+Y', category: 'HISTORY', scope: 'GLOBAL',
-		intent: 'UI_HISTORY_REDO', payload: {},
+		intent: 'UI_REDO_REVISION', payload: {},
 		label: 'Redo Operation', description: 'Re-apply the most recently undone mutation.',
 		allowInInput: false, preventDefault: true
 	},
 	{
 		id: 'toggle-studio-chrome', chord: 'Ctrl+Shift+H', macChord: 'Meta+Shift+H', category: 'HUD', scope: 'GLOBAL',
 		intent: 'UI_TOGGLE_STUDIO_CHROME', payload: {},
-		label: 'Toggle Studio HUD / Calm View', description: 'Switch between Calm Default View and 10-zone Builder Studio HUD.',
+		label: 'Toggle Studio HUD / Calm View', description: 'Switch between Calm Default View and 11-zone Builder Studio HUD.',
 		allowInInput: true, preventDefault: true
 	},
 	{
 		id: 'toggle-left-drawer', chord: 'Ctrl+B', macChord: 'Meta+B', category: 'HUD', scope: 'STUDIO_HUD',
-		intent: 'UI_TOGGLE_DRAWER', payload: { side: 'LEFT' },
+		intent: 'UI_SET_DRAWER_OPEN', payload: { side: 'LEFT' },
 		label: 'Toggle Left Palette Drawer', description: 'Expand or collapse the left component & sample palette drawer.',
 		allowInInput: false, preventDefault: true
 	},
 	{
 		id: 'toggle-right-drawer', chord: 'Ctrl+Shift+B', macChord: 'Meta+Shift+B', category: 'HUD', scope: 'STUDIO_HUD',
-		intent: 'UI_TOGGLE_DRAWER', payload: { side: 'RIGHT' },
+		intent: 'UI_SET_DRAWER_OPEN', payload: { side: 'RIGHT' },
 		label: 'Toggle Right Inspector Drawer', description: 'Expand or collapse the right entity inspector & tokens drawer.',
 		allowInInput: false, preventDefault: true
 	},
 	{
 		id: 'toggle-assistant', chord: 'Ctrl+J', macChord: 'Meta+J', category: 'ASSISTANT', scope: 'GLOBAL',
-		intent: 'UI_ASSISTANT_TOGGLE_EXPAND', payload: {},
+		intent: 'UI_ASSISTANT_EXPAND', payload: {},
 		label: 'Toggle AI Assistant Console', description: 'Expand or collapse the bottom AI Assistant prompt console.',
 		allowInInput: true, preventDefault: true
 	},

@@ -1,7 +1,7 @@
 import { clamp, remToPx, type GraphEdgeRouting } from '@ui/tokens';
 import {
-	DEFAULT_UI_GRAPH_CONFIG, GRAPH_NODE_HEIGHT_PX, GRAPH_NODE_WIDTH_PX, LANE_HEADER_BAND_PX,
-	LANE_HEADER_PAD_PX, type UiGraphConfig, type UiGraphEdge, type UiGraphLane, type UiGraphNode
+	DEFAULT_UI_GRAPH_CONFIG, GRAPH_LAYOUT_LIMITS, GRAPH_NODE_HEIGHT_PX, GRAPH_NODE_WIDTH_PX,
+	LANE_HEADER_BAND_PX, LANE_HEADER_PAD_PX, type UiGraphConfig, type UiGraphEdge, type UiGraphLane, type UiGraphNode
 } from './graph.types';
 
 export interface GraphPoint { readonly x: number; readonly y: number; }
@@ -66,9 +66,9 @@ export function computeGraphLayout(
 ): UiGraphLayoutResult {
 	const cfg: UiGraphConfig = { ...DEFAULT_UI_GRAPH_CONFIG, ...configPatch };
 	const sortedLanes = [...lanes].sort((a, b) => a.order - b.order);
-	const padPx = Math.max(12, remToPx(cfg.fitPaddingRem));
-	const laneGapPx = Math.max(24, remToPx(cfg.laneGapRem));
-	const nodeGapPx = Math.max(8, remToPx(cfg.nodeGapRem));
+	const padPx = Math.max(GRAPH_LAYOUT_LIMITS.minPadPx, remToPx(cfg.fitPaddingRem));
+	const laneGapPx = Math.max(GRAPH_LAYOUT_LIMITS.minLaneGapPx, remToPx(cfg.laneGapRem));
+	const nodeGapPx = Math.max(GRAPH_LAYOUT_LIMITS.minNodeGapPx, remToPx(cfg.nodeGapRem));
 	const byLane = new Map<string, UiGraphNode[]>(sortedLanes.map((l) => [l.id, []]));
 	for (const node of nodes) byLane.get(node.laneId)?.push(node);
 	const maxRows = Math.max(1, ...[...byLane.values()].map((list) => list.length));
@@ -81,7 +81,10 @@ export function computeGraphLayout(
 
 	sortedLanes.forEach((lane, laneIdx) => {
 		const lx = padPx + laneIdx * (GRAPH_NODE_WIDTH_PX + laneGapPx);
-		positionedLanes.push({ lane, x: lx, y: 0, w: GRAPH_NODE_WIDTH_PX, h: totalHeight, headerRect: { x: lx, y: 8, w: GRAPH_NODE_WIDTH_PX, h: 26 } });
+		positionedLanes.push({
+			lane, x: lx, y: 0, w: GRAPH_NODE_WIDTH_PX, h: totalHeight,
+			headerRect: { x: lx, y: GRAPH_LAYOUT_LIMITS.headerTopPx, w: GRAPH_NODE_WIDTH_PX, h: GRAPH_LAYOUT_LIMITS.headerHeightPx }
+		});
 		for (const pos of positionLaneNodes(byLane.get(lane.id) ?? [], lx, contentTop, stackHeight, maxRows, nodeGapPx)) {
 			positionedNodes.push(pos);
 			nodeById.set(pos.node.uuid, pos);
@@ -106,7 +109,7 @@ export function buildGraphEdgePath(
 	const midX = Number(((p1.x + p2.x) * 0.5).toFixed(2));
 	if (routing === 'ORTHOGONAL') return `M ${p1.x} ${p1.y} L ${midX} ${p1.y} L ${midX} ${p2.y} L ${p2.x} ${p2.y}`;
 	if (routing === 'STEP') {
-		const stepX = Number((p1.x + (p2.x - p1.x) * 0.72).toFixed(2));
+		const stepX = Number((p1.x + (p2.x - p1.x) * GRAPH_LAYOUT_LIMITS.stepRatio).toFixed(2));
 		return `M ${p1.x} ${p1.y} L ${stepX} ${p1.y} L ${stepX} ${p2.y} L ${p2.x} ${p2.y}`;
 	}
 	return `M ${p1.x} ${p1.y} C ${midX} ${p1.y}, ${midX} ${p2.y}, ${p2.x} ${p2.y}`;
@@ -115,11 +118,12 @@ export function buildGraphEdgePath(
 export function computeGraphFitTransform(
 	bounds: UiGraphBounds,
 	viewportRect: { readonly width: number; readonly height: number },
-	fitPaddingPx = 16
+	fitPaddingPx = GRAPH_LAYOUT_LIMITS.defaultFitPadPx
 ): UiGraphFitTransform {
 	const vw = Math.max(1, viewportRect.width), vh = Math.max(1, viewportRect.height);
 	const bw = Math.max(1, bounds.width), bh = Math.max(1, bounds.height);
-	const scale = Number(clamp(Math.min(Math.max(1, vw - fitPaddingPx * 2) / bw, Math.max(1, vh - fitPaddingPx * 2) / bh), 0.35, 1.5).toFixed(3));
+	const rawScale = Math.min(Math.max(1, vw - fitPaddingPx * 2) / bw, Math.max(1, vh - fitPaddingPx * 2) / bh);
+	const scale = Number(clamp(rawScale, GRAPH_LAYOUT_LIMITS.minFitScale, GRAPH_LAYOUT_LIMITS.maxFitScale).toFixed(3));
 	return {
 		scale,
 		panX: Number(((vw - bw * scale) * 0.5 - bounds.minX * scale).toFixed(2)),

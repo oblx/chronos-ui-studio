@@ -52,6 +52,6 @@ export function createInitialStudioState(): StudioState {
 		panX: 0, panY: 0, zoom: 1, helpTopic: 'composer', helpGlitterCount: 0,
 		user: null, peers: [], toasts: [],
 		revealedZones: ['WORLD_CANVAS'], hudBootRunning: false, mcpManifestSyncedAt: null, mcpToolCount: 0,
-		lastCommandOutput: 'Calm canvas ready. Describe a UI below or press F1.'
+		modalSearchParams: null, lastCommandOutput: 'Calm canvas ready. Describe a UI below or press F1.'
 	};
 }

@@ -106,13 +106,28 @@ export const LATEST_SCENARIO_SCRIPT = `async (page) => {
 
 	await page.locator('[data-testid="studio-view-MCP_TWIN"]').first().click({ force: true });
 	await page.waitForFunction(() => (document.querySelector('[data-testid="twin-mcp-telemetry-card"]')?.textContent || '').includes('52 TOOLS'), null, { timeout: 3000 });
-	await page.keyboard.press('Control+Shift+H');
+	await page.locator('[data-testid="calm-view-toggle-btn"]').first().click({ force: true });
+	await page.locator('[data-testid="calm-top-strip"]').first().waitFor({ state: 'visible', timeout: 4000 });
+	await page.evaluate(() => localStorage.setItem('chronos_hud_boot_played_v1', '1'));
+	await page.locator('[data-testid="studio-hud-toggle-btn"]').first().click({ force: true });
+	await page.locator('[data-testid="top-left-pod"]').first().waitFor({ state: 'visible', timeout: 1500 });
+	const returnHud = await page.evaluate(() => ({
+		chrome: document.querySelector('[data-layout-density]')?.getAttribute('data-studio-chrome'),
+		topLeft: Boolean(document.querySelector('[data-testid="top-left-pod"]')),
+		calmBtn: Boolean(document.querySelector('[data-testid="calm-view-toggle-btn"]')),
+		topRight: Boolean(document.querySelector('[data-testid="top-right-pod"]'))
+	}));
+	if (returnHud.chrome !== 'true' || !returnHud.topLeft || !returnHud.calmBtn || !returnHud.topRight) {
+		throw new Error('Returning-user Studio HUD click wiped HUD: ' + JSON.stringify(returnHud));
+	}
+	await page.locator('[data-testid="calm-view-toggle-btn"]').first().click({ force: true });
 	await page.locator('[data-testid="calm-top-strip"]').first().waitFor({ state: 'visible', timeout: 4000 });
 	return {
 		viewport: '1440x900',
 		svgNative5State: ctlAudit,
 		ctrlKGlobalSearch: true,
 		ctrlShiftHHudToggle: true,
+		returningUserHudToggle: returnHud,
 		tomeCh3MarqueeShiftPx: tomeAudit.shiftPx,
 		timeScaleRatio: { d2500, d10000, ratio },
 		mcpSynced52: true

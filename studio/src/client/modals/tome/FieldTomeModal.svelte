@@ -62,7 +62,7 @@
 	{onClose}
 >
 	<div class="grid min-h-[26rem] grid-cols-1 gap-0 border lg:grid-cols-[18rem_1fr]" style="border-color: var(--ui-border-subtle); background-color: var(--ui-base-100);" data-testid="tome-dual-book" use:uiSwipeDeck={{ onStep: stepFolio }}>
-		<aside class="flex min-w-0 flex-col justify-between gap-3 overflow-hidden border-b p-4 lg:border-r lg:border-b-0" style="border-color: var(--ui-border-subtle); background-color: var(--ui-base-200); box-shadow: inset -12px 0 18px -14px rgba(0,0,0,0.45);">
+		<aside class="flex min-w-0 flex-col justify-between gap-3 overflow-hidden border-b p-4 lg:border-r lg:border-b-0" style="border-color: var(--ui-border-subtle); background-color: var(--ui-base-200); box-shadow: inset -12px 0 18px -14px color-mix(in srgb, var(--ui-base-100) 45%, transparent);">
 			<div class="flex min-w-0 flex-col gap-2">
 				<div class="ui-font-mono flex items-center justify-between text-[0.65rem] uppercase tracking-wider" style="color: var(--ui-muted-content);">
 					<span>Table of Contents</span>
@@ -92,7 +92,7 @@
 			{/if}
 		</aside>
 
-		<article class="flex flex-col justify-between gap-4 p-5" style="box-shadow: inset 12px 0 18px -14px rgba(0,0,0,0.35);">
+		<article class="flex flex-col justify-between gap-4 p-5" style="box-shadow: inset 12px 0 18px -14px color-mix(in srgb, var(--ui-base-100) 35%, transparent);">
 			{#if activeChapter && activePage}
 				<div class="flex flex-col gap-3">
 					<div class="flex items-baseline justify-between gap-2 border-b pb-2" style="border-color: var(--ui-border-subtle);">

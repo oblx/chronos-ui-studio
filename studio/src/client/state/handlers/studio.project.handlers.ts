@@ -1,22 +1,14 @@
-import { clampHistoryLimit, type UiNode, type UiNodeTree, type UiWireBroker } from '@chronos-ui/svelte';
+import { clampHistoryLimit, type UiNode, type UiWireBroker } from '@chronos-ui/svelte';
 import { findNodeInTreeByUuid, isDuplicateStagingNode, patchNodeInTreeByUuid } from '@studio/core/engine';
 import { stepHistoryStack } from '@studio/lib/history.idb';
-import { persistActiveHistory, pushUndoSnapshot, resolveActiveProject, syncCorridorForState, syncThemeAndCursor } from '../lifecycle';
+import {
+	persistActiveHistory, replaceActiveProjectNodes as replaceActiveNodes,
+	resolveActiveProject, syncCorridorForState, syncThemeAndCursor
+} from '../lifecycle';
 import { apiCommitRevision } from '../studio.project.api';
 import type { StudioState } from '../studio.types';
 
 export { createInitialStudioState, GENESIS_FALLBACK, STUDIO_INITIAL_LAYOUT } from '../lifecycle';
-
-function replaceActiveNodes(state: StudioState, nextNodes: UiNodeTree, pushUndo = true): StudioState {
-	const cur = resolveActiveProject(state);
-	if (!cur) return state;
-	return {
-		...state,
-		projectPersistence: { ...state.projectPersistence, isDirty: true, status: 'DIRTY' },
-		...(pushUndo ? pushUndoSnapshot(state, cur.nodes) : {}),
-		projects: state.projects.map((p) => (p.id === cur.id ? { ...p, nodes: nextNodes, updatedAt: Date.now() } : p))
-	};
-}
 
 function syncRevision(state: StudioState, origin: string): void {
 	if (typeof window === 'undefined') return;

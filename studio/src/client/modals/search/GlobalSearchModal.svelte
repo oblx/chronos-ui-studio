@@ -9,6 +9,8 @@
 
 	interface Props {
 		open: boolean;
+		initialQuery?: string;
+		initialCategory?: SearchCategory;
 		cornerMode: CornerKind;
 		entities: readonly RegisteredUiEntity[];
 		projects: readonly UiProjectDefinition[];
@@ -39,6 +41,9 @@
 
 	$effect(() => {
 		if (!p.open) return;
+		query = p.initialQuery ?? '';
+		category = p.initialCategory ?? 'ALL';
+		activeIndex = 0;
 		const timer = requestAnimationFrame(() => {
 			rootEl?.querySelector<HTMLInputElement>('input')?.focus();
 		});

@@ -83,8 +83,8 @@
 	}
 
 	function handleKey(e: KeyboardEvent): void {
-		if (!mounted || closing) return;
-		if (e.key === 'Escape' && !isLocked) onClose();
+		if (e.defaultPrevented || !mounted || closing) return;
+		if (e.key === 'Escape' && !isLocked) { e.preventDefault(); onClose(); }
 		if (e.altKey && e.key.toLowerCase() === 'm' && expandable) { e.preventDefault(); toggleExpand(); }
 	}
 </script>

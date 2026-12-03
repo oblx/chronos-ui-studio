@@ -116,3 +116,14 @@ export const STAGE_LIMITS = {
 	desktopMinPx: 768, railOccupiedPx: 72,
 	mobileEdgePx: 16, minFreeWidthPx: 280, freeWidthGutterPx: 32
 } as const;
+
+export const WIRE_LIMITS = { maxDispatchDepth: 32, coalesceDebounceMs: 150 } as const;
+
+export const TIME_SCALE_MATH = {
+	logScaleUnitMs: 900, logRefMs: 250, logExponent: 1.8, minRealMs: 0.001,
+	subMsFloor: 0.01, precisionThresholdMs: 10, minActiveFraction: 0.2,
+	defaultHopMs: 0.15, hopClampMinMs: 0.12, hopClampMaxMs: 0.36
+} as const;
+
+export const SEARCH_CATEGORY_IDS = ['ALL', 'ACTIONS', 'ENTITIES', 'PROJECTS', 'TOME', 'THEMES', 'SHORTCUTS'] as const;
+export type SearchCategoryId = (typeof SEARCH_CATEGORY_IDS)[number];

@@ -4,7 +4,7 @@
 		MODAL_EXPANSION_CTX_KEY, type AccessibilityPrefs, type CornerKind, type CssCursorState,
 		type CursorPackDefinition, type EnvironmentCapabilityReport, type GamepadProfileId, type HudZoneId,
 		type IntentKind, type LayoutDensity, type ModalExpansionBridge, type ModalGeometrySnapshot, type ModalLifecyclePhase, type MotionConfig,
-		type RegisteredUiEntity, type StudioDefaultsConfig, type ThemePack, type UiNode, type UiNodeTree,
+		type RegisteredUiEntity, type SearchCategoryId, type StudioDefaultsConfig, type ThemePack, type UiNode, type UiNodeTree,
 		type UiProjectDefinition, type VoiceCaptureMode, type WireTraceRecord
 	} from '@chronos-ui/svelte';
 	import type { UiBlueprint } from '@studio/config';
@@ -13,6 +13,7 @@
 
 	interface Props {
 		activeModalId: string | null; modalPhase?: ModalLifecyclePhase; modalExpanded: boolean; modalRestoreSnapshot: ModalGeometrySnapshot | null;
+		modalSearchParams?: { readonly query: string; readonly category: SearchCategoryId } | null;
 		onSetModalExpanded: (next: boolean, snapshot?: ModalGeometrySnapshot | null) => void;
 		onModalOpened?: () => void; onModalClosed?: () => void;
 		onSetControlConfig?: (patch: Record<string, unknown>) => void; onSetHistoryLimit?: (limit: number) => void;
@@ -74,7 +75,7 @@
 	{/await}
 {:else if p.activeModalId === 'global-search'}
 	{#await import('./search/GlobalSearchModal.svelte') then mod}
-		<mod.default open={true} cornerMode={p.cornerMode} entities={p.entities} projects={p.projects ?? [p.project]} activeProjectId={p.project.id} themes={p.themes} cursorPacks={p.cursorPacks} shortcutOverrides={p.studioDefaults.shortcutOverrides} onOpenModal={(id) => p.onOpenModal?.(id)} onInspectEntity={p.onInspectEntity} onSelectProject={(id) => p.onSelectProject?.(id)} onLoadSample={(id) => p.onLoadSample?.(id)} onSelectTheme={p.onSelectTheme} onApplyCursorPack={p.onApplyCursorPack} onOpenTomeTopic={(topic) => p.onOpenTomeTopic?.(topic)} onDispatchIntent={(k, pl) => p.onDispatchIntent?.(k, pl)} onStartSpotlight={() => p.onStartSpotlight?.()} onReplayHudSequence={() => p.onReplayHudSequence?.()} onSaveWorkspace={() => p.onSaveWorkspace?.()} onClose={p.onCloseModal} />
+		<mod.default open={true} initialQuery={p.modalSearchParams?.query} initialCategory={p.modalSearchParams?.category} cornerMode={p.cornerMode} entities={p.entities} projects={p.projects ?? [p.project]} activeProjectId={p.project.id} themes={p.themes} cursorPacks={p.cursorPacks} shortcutOverrides={p.studioDefaults.shortcutOverrides} onOpenModal={(id) => p.onOpenModal?.(id)} onInspectEntity={p.onInspectEntity} onSelectProject={(id) => p.onSelectProject?.(id)} onLoadSample={(id) => p.onLoadSample?.(id)} onSelectTheme={p.onSelectTheme} onApplyCursorPack={p.onApplyCursorPack} onOpenTomeTopic={(topic) => p.onOpenTomeTopic?.(topic)} onDispatchIntent={(k, pl) => p.onDispatchIntent?.(k, pl)} onStartSpotlight={() => p.onStartSpotlight?.()} onReplayHudSequence={() => p.onReplayHudSequence?.()} onSaveWorkspace={() => p.onSaveWorkspace?.()} onClose={p.onCloseModal} />
 	{/await}
 {:else if p.activeModalId === 'settings'}
 	{#await import('./SettingsModal.svelte') then mod}

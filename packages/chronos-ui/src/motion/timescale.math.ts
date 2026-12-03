@@ -1,5 +1,5 @@
 import {
-	clamp, STUDIO_KNOB_BOUNDS, STUDIO_KNOB_DEFAULTS,
+	clamp, STUDIO_KNOB_BOUNDS, STUDIO_KNOB_DEFAULTS, TIME_SCALE_MATH,
 	type WireTimeScaleCurve
 } from '../tokens';
 
@@ -20,7 +20,7 @@ export const DEFAULT_HUMAN_TIME_SCALE: Required<HumanTimeScaleConfig> = {
 	refreshRateHz: STUDIO_KNOB_BOUNDS.defaultRefreshRateHz,
 	minVisibleFrames: STUDIO_KNOB_BOUNDS.minVisibleFrames,
 	maxTravelMs: STUDIO_KNOB_BOUNDS.maxPacketTravelMs,
-	logScaleUnitMs: 900
+	logScaleUnitMs: TIME_SCALE_MATH.logScaleUnitMs
 } as const;
 
 export function computeFramePeriodMs(refreshRateHz = DEFAULT_HUMAN_TIME_SCALE.refreshRateHz): number {
@@ -42,7 +42,7 @@ export function clampTimeScaleMultiplier(value?: number): number {
 }
 
 export function computeHumanScaledDurationMs(realDurationMs: number, config: HumanTimeScaleConfig = {}): number {
-	const safeReal = Number.isFinite(realDurationMs) && realDurationMs > 0 ? realDurationMs : 0.001;
+	const safeReal = Number.isFinite(realDurationMs) && realDurationMs > 0 ? realDurationMs : TIME_SCALE_MATH.minRealMs;
 	const multiplier = clampTimeScaleMultiplier(config.multiplier ?? DEFAULT_HUMAN_TIME_SCALE.multiplier);
 	const curve = config.curve ?? DEFAULT_HUMAN_TIME_SCALE.curve;
 	const minVisibleMs = computePerceptualFloorMs(
@@ -53,7 +53,7 @@ export function computeHumanScaledDurationMs(realDurationMs: number, config: Hum
 	const rawScaled = safeReal * multiplier;
 	if (curve === 'LOGARITHMIC') {
 		const unit = config.logScaleUnitMs ?? DEFAULT_HUMAN_TIME_SCALE.logScaleUnitMs;
-		const scaled = minVisibleMs + Math.log10(1 + Math.pow(rawScaled / 250, 1.8)) * unit;
+		const scaled = minVisibleMs + Math.log10(1 + Math.pow(rawScaled / TIME_SCALE_MATH.logRefMs, TIME_SCALE_MATH.logExponent)) * unit;
 		return Number(clamp(scaled, minVisibleMs, maxTravelMs).toFixed(2));
 	}
 	return Number(clamp(rawScaled, minVisibleMs, maxTravelMs).toFixed(2));
@@ -61,8 +61,8 @@ export function computeHumanScaledDurationMs(realDurationMs: number, config: Hum
 
 export function formatSubMsDuration(ms?: number): string {
 	const val = typeof ms === 'number' && Number.isFinite(ms) ? ms : 0;
-	if (val < 0.01) return '< 0.01ms';
-	if (val < 10) return `${val.toFixed(2)}ms`;
+	if (val < TIME_SCALE_MATH.subMsFloor) return `< ${TIME_SCALE_MATH.subMsFloor}ms`;
+	if (val < TIME_SCALE_MATH.precisionThresholdMs) return `${val.toFixed(2)}ms`;
 	return `${val.toFixed(1)}ms`;
 }
 
@@ -75,6 +75,6 @@ export function computeMarqueeDurationMs(
 	const speed = clamp(speedPxPerSec, STUDIO_KNOB_BOUNDS.marqueeSpeedMin, STUDIO_KNOB_BOUNDS.marqueeSpeedMax);
 	const pause = clamp(pauseRatio, STUDIO_KNOB_BOUNDS.marqueePauseMin, STUDIO_KNOB_BOUNDS.marqueePauseMax);
 	const travelMs = (overflowPx / speed) * 1000;
-	const activeFraction = Math.max(0.2, 1 - 2 * pause);
+	const activeFraction = Math.max(TIME_SCALE_MATH.minActiveFraction, 1 - 2 * pause);
 	return Math.round(travelMs / activeFraction);
 }

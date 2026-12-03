@@ -1,3 +1,7 @@
+import {
+	GRAPH_EDGE_ROUTINGS, HISTORY_LIMIT_BOUNDS, HUD_STAGGER_BOUNDS, SEARCH_CATEGORY_IDS,
+	STUDIO_KNOB_BOUNDS, TOOLTIP_LEVEL_BOUNDS, WIRE_TIME_SCALE_CURVES
+} from '@chronos-ui/svelte';
 import { CAPABILITY_BITS } from '@studio/config';
 import type { StudioToolDescriptor } from '../tool.registry';
 
@@ -21,14 +25,14 @@ export const V011_TOOL_DESCRIPTORS: readonly StudioToolDescriptor[] = [
 	},
 	{
 		name: 'ui_set_history_limit',
-		description: 'Configure IndexedDB-backed Undo/Redo ring depth (default 5, bounded 1..128).',
+		description: `Configure IndexedDB-backed Undo/Redo ring depth (default ${HISTORY_LIMIT_BOUNDS.defaultLimit}, bounded ${HISTORY_LIMIT_BOUNDS.minLimit}..${HISTORY_LIMIT_BOUNDS.maxLimit}).`,
 		humanTitle: 'Set History Limit',
 		plainDescription: 'Set how many undoable workspace revisions remain in browser IndexedDB.',
 		category: 'CUSTOMIZE',
 		icon: 'reset',
 		intentKind: 'UI_SET_HISTORY_LIMIT',
 		requiredCapabilityBit: CAPABILITY_BITS.WRITE_BLUEPRINTS,
-		inputSchema: { type: 'object', properties: { projectId: { type: 'string' }, limit: { type: 'number', minimum: 1, maximum: 128 } }, required: ['limit'] },
+		inputSchema: { type: 'object', properties: { projectId: { type: 'string' }, limit: { type: 'number', minimum: HISTORY_LIMIT_BOUNDS.minLimit, maximum: HISTORY_LIMIT_BOUNDS.maxLimit } }, required: ['limit'] },
 		outputSchema: { type: 'object', properties: { historyLimit: { type: 'number' }, project: { type: 'object' } } },
 		annotations: IDEM
 	},
@@ -60,27 +64,27 @@ export const V011_TOOL_DESCRIPTORS: readonly StudioToolDescriptor[] = [
 	},
 	{
 		name: 'ui_replay_hud_sequence',
-		description: 'Replay the sequential 250ms ASC Studio HUD perimeter reveal choreography.',
+		description: `Replay the sequential ${HUD_STAGGER_BOUNDS.defaultMs}ms ASC Studio HUD perimeter reveal choreography.`,
 		humanTitle: 'Replay HUD Sequence',
 		plainDescription: 'Re-run the staged perimeter reveal sequence across all HUD zones.',
 		category: 'CUSTOMIZE',
 		icon: 'star',
 		intentKind: 'UI_REPLAY_HUD_SEQUENCE',
 		requiredCapabilityBit: CAPABILITY_BITS.READ_BLUEPRINTS,
-		inputSchema: { type: 'object', properties: { intervalMs: { type: 'number', minimum: 0, maximum: 1000 } } },
+		inputSchema: { type: 'object', properties: { intervalMs: { type: 'number', minimum: HUD_STAGGER_BOUNDS.minMs, maximum: HUD_STAGGER_BOUNDS.maxMs } } },
 		outputSchema: { type: 'object', properties: { replayed: { type: 'boolean' }, intervalMs: { type: 'number' } } },
 		annotations: IDEM
 	},
 	{
 		name: 'ui_set_tooltip_info_level',
-		description: 'Set global tooltip detail priority filter threshold (0 Silent .. 100 Verbose).',
+		description: `Set global tooltip detail priority filter threshold (${TOOLTIP_LEVEL_BOUNDS.minLevel} Silent .. ${TOOLTIP_LEVEL_BOUNDS.maxLevel} Verbose).`,
 		humanTitle: 'Set Tooltip Detail',
 		plainDescription: 'Control how much contextual guidance tooltips show across controls.',
 		category: 'CUSTOMIZE',
 		icon: 'help',
 		intentKind: 'UI_SET_TOOLTIP_INFO_LEVEL',
 		requiredCapabilityBit: CAPABILITY_BITS.WRITE_THEMES,
-		inputSchema: { type: 'object', properties: { projectId: { type: 'string' }, infoLevel: { type: 'number', minimum: 0, maximum: 100 } }, required: ['infoLevel'] },
+		inputSchema: { type: 'object', properties: { projectId: { type: 'string' }, infoLevel: { type: 'number', minimum: TOOLTIP_LEVEL_BOUNDS.minLevel, maximum: TOOLTIP_LEVEL_BOUNDS.maxLevel } }, required: ['infoLevel'] },
 		outputSchema: { type: 'object', properties: { tooltipInfoLevel: { type: 'number' }, tier: { type: 'string' } } },
 		annotations: IDEM
 	},
@@ -88,25 +92,25 @@ export const V011_TOOL_DESCRIPTORS: readonly StudioToolDescriptor[] = [
 		name: 'ui_configure_graph',
 		description: 'Configure UiEventGraph edge routing, packet size, and optional node overrides.',
 		humanTitle: 'Configure Event Graph',
-		plainDescription: 'Switch live event graph routing (BEZIER, ORTHOGONAL, STEP) and packet diameter.',
+		plainDescription: `Switch live event graph routing (${GRAPH_EDGE_ROUTINGS.join(', ')}) and packet diameter.`,
 		category: 'CUSTOMIZE',
 		icon: 'wire',
 		intentKind: 'UI_CONFIGURE_GRAPH',
 		requiredCapabilityBit: CAPABILITY_BITS.WRITE_BLUEPRINTS,
-		inputSchema: { type: 'object', properties: { projectId: { type: 'string' }, nodeId: { type: 'string' }, routing: { type: 'string', enum: ['BEZIER', 'ORTHOGONAL', 'STEP'] }, packetSizePx: { type: 'number', minimum: 4, maximum: 14 } } },
+		inputSchema: { type: 'object', properties: { projectId: { type: 'string' }, nodeId: { type: 'string' }, routing: { type: 'string', enum: [...GRAPH_EDGE_ROUTINGS] }, packetSizePx: { type: 'number', minimum: STUDIO_KNOB_BOUNDS.graphPacketSizeMin, maximum: STUDIO_KNOB_BOUNDS.graphPacketSizeMax } } },
 		outputSchema: { type: 'object', properties: { graphRouting: { type: 'string' }, graphPacketSizePx: { type: 'number' } } },
 		annotations: IDEM
 	},
 	{
 		name: 'ui_set_wire_timescale',
-		description: 'Configure Human Time-Scale slow-motion multiplier (100x..25000x) and curve (LINEAR | LOGARITHMIC).',
+		description: `Configure Human Time-Scale slow-motion multiplier (${STUDIO_KNOB_BOUNDS.wireTimeScaleMin}x..${STUDIO_KNOB_BOUNDS.wireTimeScaleMax}x) and curve (${WIRE_TIME_SCALE_CURVES.join(' | ')}).`,
 		humanTitle: 'Set Wire Time-Scale',
 		plainDescription: 'Scale real microsecond wire durations into human-visible signal packets.',
 		category: 'CUSTOMIZE',
 		icon: 'wire',
 		intentKind: 'UI_SET_WIRE_TIMESCALE',
 		requiredCapabilityBit: CAPABILITY_BITS.WRITE_THEMES,
-		inputSchema: { type: 'object', properties: { projectId: { type: 'string' }, multiplier: { type: 'number', minimum: 100, maximum: 25000 }, curve: { type: 'string', enum: ['LINEAR', 'LOGARITHMIC'] } } },
+		inputSchema: { type: 'object', properties: { projectId: { type: 'string' }, multiplier: { type: 'number', minimum: STUDIO_KNOB_BOUNDS.wireTimeScaleMin, maximum: STUDIO_KNOB_BOUNDS.wireTimeScaleMax }, curve: { type: 'string', enum: [...WIRE_TIME_SCALE_CURVES] } } },
 		outputSchema: { type: 'object', properties: { wireTimeScaleMultiplier: { type: 'number' }, wireTimeScaleCurve: { type: 'string' } } },
 		annotations: IDEM
 	},
@@ -132,7 +136,7 @@ export const V011_TOOL_DESCRIPTORS: readonly StudioToolDescriptor[] = [
 		icon: 'spotlight',
 		intentKind: 'UI_OPEN_MODAL',
 		requiredCapabilityBit: CAPABILITY_BITS.READ_BLUEPRINTS,
-		inputSchema: { type: 'object', properties: { query: { type: 'string' }, category: { type: 'string', enum: ['ALL', 'COMMANDS', 'COMPONENTS', 'TOME', 'TOOLS', 'NODES', 'PRESETS'] } } },
+		inputSchema: { type: 'object', properties: { query: { type: 'string' }, category: { type: 'string', enum: [...SEARCH_CATEGORY_IDS] } } },
 		outputSchema: { type: 'object', properties: { opened: { type: 'boolean' }, query: { type: 'string' }, category: { type: 'string' } } },
 		annotations: IDEM
 	}

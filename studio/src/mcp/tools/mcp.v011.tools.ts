@@ -1,7 +1,8 @@
 import {
 	CANONICAL_SHORTCUTS, clampControlConfig, clampHistoryLimit, clampStudioDefaults, clampTooltipInfoLevel,
 	DEFAULT_STUDIO_DEFAULTS, getEffectiveShortcuts, HUD_STAGGER_BOUNDS, resolveTooltipTierLabel,
-	validateShortcutRegistry, type ButtonControlConfig, type FormControlConfig, type StudioControlConfig
+	SEARCH_CATEGORY_IDS, validateShortcutRegistry,
+	type ButtonControlConfig, type FormControlConfig, type SearchCategoryId, type StudioControlConfig
 } from '@chronos-ui/svelte';
 import { eq } from 'drizzle-orm';
 import { getStudioDb, uiProjects } from '@studio/lib';
@@ -117,7 +118,8 @@ async function toolListShortcuts(args: Record<string, unknown>) {
 
 async function toolOpenGlobalSearch(args: Record<string, unknown>) {
 	const query = typeof args.query === 'string' ? args.query : '';
-	const category = typeof args.category === 'string' ? args.category : 'ALL';
+	const rawCat = typeof args.category === 'string' ? args.category : 'ALL';
+	const category: SearchCategoryId = (SEARCH_CATEGORY_IDS as readonly string[]).includes(rawCat) ? (rawCat as SearchCategoryId) : 'ALL';
 	return {
 		summary: `opened Global Search (${category}${query ? `: ${query}` : ''})`,
 		opened: true,

@@ -4,7 +4,7 @@ import {
 	type CssCursorState, type CursorPackDefinition, type EmbellishmentConfig, type UiWireBroker
 } from '@chronos-ui/svelte';
 import type { StudioState } from '../studio.types';
-import { persistActiveHistory, pushUndoSnapshot, resolveActiveProject, resolveActiveTheme } from './dom.sync';
+import { persistActiveHistory, replaceActiveProjectNodes, resolveActiveProject, resolveActiveTheme } from './dom.sync';
 import {
 	apiCleanProject, apiCreateCursorPack, apiDeriveCursorPackStates,
 	apiPatchProjectCursor, apiSaveProject, apiUpdateCursorStateAsset
@@ -25,12 +25,11 @@ function registerWorkspaceLifecycleHandlers(broker: UiWireBroker<StudioState>): 
 	broker.register('UI_PROJECT_CLEAN', {
 		tier: 'TIER_1_COALESCED_PERSIST',
 		reduce: (s) => {
-			const cur = resolveActiveProject(s);
-			if (!cur) return s;
+			if (!resolveActiveProject(s)) return s;
 			return {
-				...s, selectedNodeId: null, chatMessages: [], ...pushUndoSnapshot(s, cur.nodes),
-				projectPersistence: { ...s.projectPersistence, isDirty: false, lastSavedAt: Date.now(), status: 'SAVED' },
-				projects: s.projects.map((p) => (p.id === cur.id ? { ...p, nodes: [], hasBuiltOnce: false, updatedAt: Date.now() } : p))
+				...replaceActiveProjectNodes(s, [], true, { hasBuiltOnce: false }),
+				selectedNodeId: null, chatMessages: [],
+				projectPersistence: { ...s.projectPersistence, isDirty: false, lastSavedAt: Date.now(), status: 'SAVED' }
 			};
 		},
 		effect: persistActiveHistory,

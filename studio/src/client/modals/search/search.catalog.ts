@@ -1,13 +1,13 @@
 import {
 	formatShortcutBadge, getEffectiveShortcuts, shortUuid,
 	type CursorPackDefinition, type IntentKind, type RegisteredUiEntity,
-	type ThemePack, type UiIconName, type UiProjectDefinition
+	type SearchCategoryId, type ThemePack, type UiIconName, type UiProjectDefinition
 } from '@chronos-ui/svelte';
 import type { StudioModalId } from '@studio/client/state';
 import { STARTER_SAMPLE_PROJECTS, TOME_SSG_CHAPTERS } from '@studio/config';
 import { STUDIO_TOOL_REGISTRY } from '@studio/core/engine';
 
-export type SearchCategory = 'ALL' | 'ENTITIES' | 'ACTIONS' | 'PROJECTS' | 'TOME' | 'THEMES' | 'SHORTCUTS';
+export type SearchCategory = SearchCategoryId;
 
 export interface SearchItem {
 	readonly id: string;

@@ -130,7 +130,7 @@ export function attachGlobalShortcutDispatcher(options: AttachGlobalShortcutOpti
 		const ctx = options.getContext ? options.getContext() : {};
 		const match = resolveShortcutForEvent(event, { ...ctx, target: event.target }, options.getOverrides?.());
 		if (!match) return;
-		if (match.preventDefault) event.preventDefault();
+		if (match.preventDefault || (match.id === 'dismiss-overlay' && ctx.modalOpen)) event.preventDefault();
 		options.dispatch(match.intent, { ...(match.payload ?? {}), shortcutId: match.id }, 'KEYBOARD_SHORTCUT');
 	};
 	window.addEventListener('keydown', onKeyDown);

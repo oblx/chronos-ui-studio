@@ -2,7 +2,7 @@ import type {
 	AccessibilityPrefs, AssistantDockState, AssistantMessage, AssistantOcularState,
 	CornerAnimation, CornerEmbellishment, CornerKind, CornerTuple, CursorPackDefinition,
 	EmbellishmentConfig, EnvironmentCapabilityReport, GamepadProfileId, HudZoneId,
-	InputModality, LayoutDensity, MotionConfig, StudioDefaultsConfig, ThemePack, ToastItem,
+	InputModality, LayoutDensity, MotionConfig, SearchCategoryId, StudioDefaultsConfig, ThemePack, ToastItem,
 	UiFrameShape, UiNodeTree, UiProjectDefinition, ViewportTier, VirtualCursorPeer, VoiceCaptureMode
 } from '@chronos-ui/svelte';
 import type { UiBlueprint, ZoneDensityMode, ZoneDispositionMode } from '@studio/config';
@@ -112,6 +112,7 @@ export interface StudioState {
 	readonly hudBootRunning: boolean;
 	readonly mcpManifestSyncedAt: number | null;
 	readonly mcpToolCount: number;
+	readonly modalSearchParams: { readonly query: string; readonly category: SearchCategoryId } | null;
 	readonly lastCommandOutput: string;
 }
 

@@ -8,7 +8,10 @@ import {
 	findNodeInTreeByUuid, instantiateFromPrototype, nodeTreeToDocumentGraph, STUDIO_ROLE_MASKS,
 	type JsonPatchOp, type UiComponentPrototype
 } from '@studio/core/engine';
-import { persistActiveHistory, pushUndoSnapshot, resolveActiveProject, resolveRootFontPx, syncThemeAndCursor } from '../lifecycle';
+import {
+	persistActiveHistory, pushUndoSnapshot, replaceActiveProjectNodes,
+	resolveActiveProject, resolveRootFontPx, syncThemeAndCursor
+} from '../lifecycle';
 import { apiCommitRevision } from '../studio.project.api';
 import type { StudioModalId, StudioState } from '../studio.types';
 
@@ -73,8 +76,7 @@ export function registerV003Handlers(broker: UiWireBroker<StudioState>): void {
 			if (!proj) return s;
 			const { doc } = applyJsonPatchWithInverse(nodeTreeToDocumentGraph(proj.nodes, s.prototypes), env.payload.patches);
 			if (!evaluateGovernanceGate({ graph: doc, actorCapabilityMask: s.user?.capabilityMask ?? STUDIO_ROLE_MASKS.ARCHITECT, requiredCapabilityBit: CAPABILITY_BITS.WRITE_BLUEPRINTS }).ok) return s;
-			const nextNodes = documentGraphToNodeTree(doc);
-			return { ...s, projectPersistence: { ...s.projectPersistence, isDirty: true, status: 'DIRTY' }, ...pushUndoSnapshot(s, proj.nodes), projects: s.projects.map((p) => (p.id === proj.id ? { ...p, nodes: nextNodes, updatedAt: Date.now() } : p)) };
+			return replaceActiveProjectNodes(s, documentGraphToNodeTree(doc));
 		},
 		effect: (s, env) => { persistActiveHistory(s); const cur = resolveActiveProject(s); if (cur) void apiCommitRevision(cur.id, cur.nodes, env.origin); },
 		summarize: (env) => `Applied ${env.payload.patches.length} RFC 6902 patch op(s)`

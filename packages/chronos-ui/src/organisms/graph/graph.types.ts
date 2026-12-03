@@ -11,6 +11,11 @@ export const LANE_HEADER_BAND_PX = 40;
 export const LANE_HEADER_PAD_PX = 14;
 export const GRAPH_NODE_WIDTH_PX = 186;
 export const GRAPH_NODE_HEIGHT_PX = 52;
+export const GRAPH_LAYOUT_LIMITS = {
+	minPadPx: 12, minLaneGapPx: 24, minNodeGapPx: 8,
+	headerTopPx: 8, headerHeightPx: 26, stepRatio: 0.72,
+	defaultFitPadPx: 16, minFitScale: 0.35, maxFitScale: 1.5
+} as const;
 
 export type UiGraphNodeStatus = 'NOMINAL' | 'ACTIVE' | 'WARN' | 'BLOCKED';
 export type UiGraphTone = 'primary' | 'secondary' | 'accent' | 'info' | 'warning' | 'error' | 'neutral';
